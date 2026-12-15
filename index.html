@@ -512,7 +512,7 @@ const mem={},ST={
   del:k=>{try{localStorage.removeItem(k)}catch(e){delete mem[k]}}
 };
 /* Reset all legacy registrations on load */
-['ns','ns2','r2','acct','v3s','v3t','v5s','v5t','v5_last_name'].forEach(k=>ST.del(k));
+['ns','ns2','r2','acct','v3s','v3t','v6s','v6t','v6_last_name'].forEach(k=>ST.del(k));
 
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const ADMIN_H='ed053874ca199cc53e11c9f4aeaeccd07da652d1c19e3cbdbad5fd9fadba2532';
@@ -528,10 +528,25 @@ const DESC={
   "الرياضة":"اللياقة والألعاب الجماعية والفرق الرياضية."
 };
 const STAGE1_TECH_SUBJECTS=["الرياضيات","اللغة العربية","التربية الإسلامية","الطبيعيات","تطبيقات","أساسيات الكهرباء","تجميع الحاسوب","مبادئ الحاسوب","الاتصالات","اللغة الإنكليزية"];
-const SUBJECTS=[...new Set([...STAGE1_TECH_SUBJECTS,"الأمن السيبراني","تكرير النفط والغاز","التربية الرياضية"])];
+const STAGE2_ASM_SUBJECTS=["التصميم","التربية الإسلامية","اللغة العربية","اللغة الإنكليزية","تطبيقات","الطبيعيات","الرياضيات","الصيانة","الشبكات"];
+const STAGE3_MAINT_SUBJECTS=["التربية الإسلامية","اللغة الإنكليزية","اللغة العربية","الرياضيات","الطبيعيات","المعالجات","الشبكات","صيانة الحاسبات"];
+const STAGE3_OIL_SUBJECTS=["التربية الإسلامية","اللغة الإنكليزية","اللغة العربية","الرياضيات","العلوم الصناعية","الطبيعيات"];
+const STAGE3_CYBER_SUBJECTS=["التربية الإسلامية","الرياضيات","اللغة العربية","اللغة الإنكليزية","الطبيعيات","التشفير","الذكاء الاصطناعي","التحقيق الجنائي"];
+const SUBJECTS=[...new Set([...STAGE1_TECH_SUBJECTS,...STAGE2_ASM_SUBJECTS,...STAGE3_MAINT_SUBJECTS,...STAGE3_OIL_SUBJECTS,...STAGE3_CYBER_SUBJECTS,"الأمن السيبراني","تكرير النفط والغاز","التربية الرياضية"])];
 function getDeptStageSubjects(dps,sts){
-  const onlyS1Tech=sts.length===1&&sts[0]==="الأولى"&&dps.every(d=>d==="الأمن السيبراني"||d==="تجميع الحاسوب");
-  return onlyS1Tech?STAGE1_TECH_SUBJECTS:SUBJECTS;
+  const out=[];
+  sts.forEach(st=>{
+    dps.forEach(dp=>{
+      if(st==="الأولى"&&(dp==="الأمن السيبراني"||dp==="تجميع الحاسوب"))out.push(...STAGE1_TECH_SUBJECTS);
+      else if(st==="الثانية"&&dp==="تجميع الحاسوب")out.push(...STAGE2_ASM_SUBJECTS);
+      else if(st==="الثانية"&&(dp==="الرياضة"||dp==="تكرير النفط والغاز")){/* فارغة */}
+      else if(st==="الثالثة"&&dp==="تجميع الحاسوب")out.push(...STAGE3_MAINT_SUBJECTS);
+      else if(st==="الثالثة"&&dp==="تكرير النفط والغاز")out.push(...STAGE3_OIL_SUBJECTS);
+      else if(st==="الثالثة"&&dp==="الأمن السيبراني")out.push(...STAGE3_CYBER_SUBJECTS);
+      else out.push(...SUBJECTS);
+    });
+  });
+  return [...new Set(out)];
 }
 
 const esc=s=>String(s).replace(/[<>&"]/g,'');
@@ -539,14 +554,14 @@ const norm=s=>String(s).replace(/\s+/g,' ').trim();
 const opts=(a,first)=>(first?`<option value="">${first}</option>`:'')+a.map(x=>`<option value="${x}">${x}</option>`).join('');
 
 let S={},T=[];
-try{S=JSON.parse(ST.get('v5s')||'{}');T=JSON.parse(ST.get('v5t')||'[]')}catch(e){S={};T=[]}
+try{S=JSON.parse(ST.get('v6s')||'{}');T=JSON.parse(ST.get('v6t')||'[]')}catch(e){S={};T=[]}
 const cnt=()=>{
   $('#stat-count').textContent=Object.keys(S).length;
   $('#stat-tcount').textContent=T.length;
 };
 const save=()=>{
-  ST.set('v5s',JSON.stringify(S));
-  ST.set('v5t',JSON.stringify(T));
+  ST.set('v6s',JSON.stringify(S));
+  ST.set('v6t',JSON.stringify(T));
   cnt();
 };
 cnt();
@@ -562,7 +577,7 @@ cnt();
 })();
 
 /* ===== تسجيل أول مرة + الدخول بالرمز فقط ===== */
-let role='',adminAuthHash='',cur=null,curStuId=null,tOK=false;
+let role='',adminAuthHash='',cur=null,curStuId=null,tOK=false,absPanelOK=false;
 
 async function identifyCode(c){
   if(!c)return null;
@@ -576,7 +591,7 @@ async function identifyCode(c){
 }
 
 function getSavedUserName(){
-  const last=ST.get('v5_last_name');
+  const last=ST.get('v6_last_name');
   if(last)return last;
   const sids=Object.keys(S);
   if(sids.length)return S[sids[0]].n;
@@ -602,7 +617,7 @@ $('#pw').addEventListener('input',async()=>{
 });
 
 function gate(){
-  role='';adminAuthHash='';cur=null;curStuId=null;tOK=false;
+  role='';adminAuthHash='';cur=null;curStuId=null;tOK=false;absPanelOK=false;
   document.body.className='';
   $('#gate').hidden=false;$('#app').hidden=true;
   $('#pw').value='';$('#gm').textContent='';
@@ -632,14 +647,14 @@ function enterApp(r,obj){
     $('#res').innerHTML='';
   }else if(r==='teacher'){
     cur=obj;
-    ST.set('v5_last_name','أ. '+cur.n);
+    ST.set('v6_last_name','أ. '+cur.n);
     topBanner.innerHTML=`👤 أهلاً بك: <span>أ. ${esc(cur.n)}</span> — ${esc(cur.sub)}`;
     topBanner.hidden=false;
     $('#role-badge').textContent='لوحة المدرّس: أ. '+cur.n;
     renderTeacher();
   }else if(r==='student'){
     curStuId=obj;
-    ST.set('v5_last_name',S[obj].n);
+    ST.set('v6_last_name',S[obj].n);
     topBanner.innerHTML=`👤 أهلاً بك: <span>${esc(S[obj].n)}</span>`;
     topBanner.hidden=false;
     $('#role-badge').textContent='حساب الطالب: '+S[obj].n;
@@ -667,12 +682,13 @@ $('#rb').addEventListener('click',async()=>{
   const existingT=T.find(t=>t.h===h);
   if(existingT){$('#r-name').value='';$('#r-pin').value='';enterApp('teacher',existingT);return}
   if(n.length<3){gm.textContent='اكتب اسم الطالب الكامل (3 أحرف على الأقل).';return}
+  if(Object.values(S).some(s=>nz(s.n)===nz(n))){gm.textContent='هذا الاسم مسجل مسبقاً. لا يمكنك إنشاء رمز جديد، ادخل برمزك السابق.';return}
   if(pin.length<4){gm.textContent='الرمز الخاص لازم 4 خانات على الأقل.';return}
   if(h===ADMIN_H||h===TEACH_H||T.some(t=>t.h===h)||Object.values(S).some(s=>s.h===h)){
     gm.textContent='هذا الرمز مستخدم مسبقاً، اختر رمزاً آخر.';return;
   }
   const id=createStudentRecord(n,'عام','الأولى',h);
-  ST.set('v5_last_name',n);
+  ST.set('v6_last_name',n);
   $('#r-name').value='';$('#r-pin').value='';
   enterApp('student',id);
 });
@@ -725,13 +741,24 @@ function show(id,fresh){
   const s=S[id];CUR=id;const un=s.a.filter(x=>!x[1]).length;
   const adminAbsHtml=(role==='admin'&&adminAuthHash===ADMIN_H)?`
     <div class="admin-panel">
-      <h3 class="sub-title" style="margin-top:0">إضافة غياب (صلاحية الإدارة فقط)</h3>
-      <div class="admin-row">
-        <input id="gd" type="date">
-        <select id="ge"><option value="1">بعذر</option><option value="0">بدون عذر</option></select>
-        <button type="button" class="btn btn-primary" style="width:auto" data-add="a">تسجيل الغياب</button>
+      <h3 class="sub-title" style="margin-top:0;color:var(--gold-light);font-size:1.15rem">خيارات الإدارة</h3>
+      <p class="err" style="margin:0 0 12px;background:rgba(200,157,52,.12);border-color:var(--gold);color:#ffd56b">⚠️ تحذير: الذي يحاول تعديل أو تخريب الدرجات سوف يتم محاسبته.</p>
+      <div id="abs-gate" ${absPanelOK?'hidden':''}>
+        <div class="admin-row">
+          <input id="abs-code" type="password" placeholder="أدخل رمز خيارات الإدارة" autocomplete="off">
+          <button type="button" class="btn btn-gold" id="abs-unlock">فتح خيارات الإدارة</button>
+        </div>
+        <div id="abs-gm"></div>
       </div>
-      <div id="am"></div>
+      <div id="abs-controls" ${absPanelOK?'':'hidden'}>
+        <p class="lbl" style="margin-top:0">إضافة غياب</p>
+        <div class="admin-row">
+          <input id="gd" type="date">
+          <select id="ge"><option value="1">بعذر</option><option value="0">بدون عذر</option></select>
+          <button type="button" class="btn btn-primary" style="width:auto" data-add="a">تسجيل الغياب</button>
+        </div>
+        <div id="am"></div>
+      </div>
     </div>`:'';
   res.innerHTML=`<div class="prof">
     <div class="prof-head">
@@ -777,8 +804,8 @@ function registerStudentByAdmin(){
   const n=norm(q.value);
   if(n.length<3){bad('اكتب اسم الطالب الكامل (3 أحرف على الأقل).');return}
   if(!dep||!stg){bad('اختر القسم والمرحلة قبل التسجيل.');return}
-  if(Object.keys(S).some(k=>norm(S[k].n)===n&&S[k].d===dep&&S[k].st===stg)){
-    bad('هذا الطالب مسجل من قبل.');return;
+  if(Object.keys(S).some(k=>nz(S[k].n)===nz(n))){
+    bad('هذا الاسم مسجل مسبقاً، لا يُسمح بالتسجيل مرة ثانية.');return;
   }
   const id=createStudentRecord(n,dep,stg,'');
   show(id,true);
@@ -787,9 +814,21 @@ function registerStudentByAdmin(){
 $('#go').addEventListener('click',lookup);
 $('#reg').addEventListener('click',registerStudentByAdmin);
 $('#num').addEventListener('keydown',e=>{if(e.key==='Enter')lookup()});
-res.addEventListener('click',e=>{
+res.addEventListener('click',async e=>{
   if(e.target.closest('#print-rec')){window.print();return}
-  const b=e.target.closest('[data-add="a"]');if(!b||!CUR||role!=='admin'||adminAuthHash!==ADMIN_H)return;
+  if(e.target.closest('#abs-unlock')){
+    const c=$('#abs-code')?$('#abs-code').value.trim():'';
+    if((await hash(c))===ADMIN_H){
+      absPanelOK=true;
+      $('#abs-gate').hidden=true;
+      $('#abs-controls').hidden=false;
+      $('#abs-gm').innerHTML='';
+    }else{
+      $('#abs-gm').innerHTML='<p class="err">الرمز غير صحيح.</p>';
+    }
+    return;
+  }
+  const b=e.target.closest('[data-add="a"]');if(!b||!CUR||role!=='admin'||adminAuthHash!==ADMIN_H||!absPanelOK)return;
   const d=$('#gd').value,m=$('#am');
   if(!d){m.innerHTML='<p class="err">اختر تاريخ الغياب.</p>';return}
   S[CUR].a.push([d,+$('#ge').value]);save();show(CUR);
@@ -805,7 +844,7 @@ function syncTeacherSubjectBox(){
   if(ready){
     const prev=sb.value;
     const list=getDeptStageSubjects(tSelDep,tSelStg);
-    sb.innerHTML=opts(list,'اختر المادة');
+    sb.innerHTML=list.length?opts(list,'اختر المادة'):'<option value="">لا توجد مواد مضافة حالياً</option>';
     if(list.includes(prev))sb.value=prev;
   }else{
     sb.value='';
@@ -883,6 +922,7 @@ $('#tcard').addEventListener('click',async e=>{
   const n=norm($('#tn').value),c=$('#tc').value.trim(),sb=$('#tsb')?$('#tsb').value:'';
   const m=$('#tmsg'),err=t=>{m.innerHTML='<p class="err">'+t+'</p>'};
   if(n.length<3)return err('اكتب اسم المدرّس الكامل.');
+  if(T.some(t=>nz(t.n)===nz(n)))return err('هذا الاسم مسجل مسبقاً. لا يمكن إنشاء رمز جديد لنفس المدرّس.');
   if(c.length<4)return err('الرمز الخاص لازم 4 خانات على الأقل.');
   if(!tSelStg.length)return err('اختر مرحلة واحدة على الأقل.');
   if(!tSelDep.length)return err('اختر قسماً واحداً على الأقل.');
