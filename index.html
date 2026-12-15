@@ -297,6 +297,28 @@ tr:last-child td{border-bottom:0}
 /* ===== Role Visibility ===== */
 body.teacher .hero,body.teacher #departments,body.teacher #dept-cards,body.teacher #portal,body.teacher #portal-card-wrap,body.teacher #tsec,body.teacher #tcard,body.teacher .nav-links a:not(.keep){display:none}
 body.admin #tpanel,body.admin .nav-link.keep{display:none}
+body:not(.admin) #admin-top-bar{display:none}
+body.admin[data-admtab="main"] #tsec,body.admin[data-admtab="main"] #tcard,body.admin[data-admtab="main"] #reg{display:none}
+body.admin[data-admtab="work"] .hero,body.admin[data-admtab="work"] #departments,body.admin[data-admtab="work"] #dept-cards{display:none}
+.admin-top-btn.on{background:var(--royal);border-color:var(--gold);color:#fff}
+#admin-top-bar{
+  background:linear-gradient(90deg,#120d22,#1a1330);
+  border-bottom:2px solid var(--gold);
+  padding:10px 20px;
+}
+.admin-top-inner{
+  max-width:1160px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.admin-top-title{
+  font-family:'Cairo','Tajawal',sans-serif;font-weight:800;font-size:1.05rem;color:var(--gold-light);
+  display:flex;align-items:center;gap:8px;
+}
+.admin-top-btns{display:flex;gap:8px;flex-wrap:wrap}
+.admin-top-btn{
+  font:inherit;font-size:.88rem;font-weight:700;padding:7px 14px;border-radius:9px;
+  border:1px solid var(--line);background:var(--surface);color:#fff;cursor:pointer;transition:all .18s;
+}
+.admin-top-btn:hover{border-color:var(--gold);background:var(--royal);color:#fff}
 body.student .hero,body.student #departments,body.student #dept-cards,body.student #tsec,body.student #tcard,body.student #tpanel,body.student .portal-controls,body.student .nav-links a:not(.keep-stu){display:none}
 body:not(.teacher) #tpanel{display:none}
 
@@ -339,6 +361,23 @@ footer b{color:#fff}
   body{background:#fff;color:#000}
   .portal-card,.prof{border:0;box-shadow:none;padding:0;background:#fff;color:#000}
 }
+
+.grade-sheet-paper{
+  margin-top:16px;
+  background:linear-gradient(180deg,#0c0c12 0%,#08080c 100%);
+  border:2px solid var(--gold);
+  border-radius:16px;
+  padding:20px;
+  box-shadow:0 16px 40px rgba(0,0,0,.65);
+}
+.grade-sheet-head{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  border-bottom:2px solid rgba(200,157,52,.45);padding-bottom:12px;margin-bottom:14px;
+}
+.grade-sheet-head h4{margin:0;color:var(--gold-light);font-size:1.15rem}
+.grade-sheet-head small{color:var(--muted)}
+.grade-sheet-paper table th{background:#14121d;color:var(--gold-light);border-bottom:2px solid var(--gold)}
+.grade-sheet-paper table td{border-bottom:1px solid #262634}
 </style>
 </head>
 <body>
@@ -399,10 +438,21 @@ footer b{color:#fff}
         <a href="#portal" class="nav-link keep-stu">استعلام الطالب</a>
         <a href="#tsec" class="nav-link">خانة المدرّسين</a>
         <a href="#tpanel" class="nav-link keep">لوحة المدرّس</a>
+        <button id="open-admin-btn" class="btn btn-gold keep-stu keep" style="padding:7px 14px;font-size:.86rem" type="button">🏛️ الإدارة العامة</button>
         <button id="out" class="btn-lock" type="button">خروج / قفل</button>
       </nav>
     </div>
   </header>
+
+  <div id="admin-top-bar">
+    <div class="admin-top-inner">
+      <div class="admin-top-title">🏛️ الإدارة العامة</div>
+      <div class="admin-top-btns">
+        <button type="button" class="admin-top-btn on" data-admtab="main">🏫 الأقسام والطلبة</button>
+        <button type="button" class="admin-top-btn" data-admtab="work">🏛️ الإدارة والمدرّسون والتسجيل</button>
+      </div>
+    </div>
+  </div>
 
   <main class="wrap" id="top">
     <section class="hero">
@@ -487,6 +537,34 @@ footer b{color:#fff}
   </footer>
 </div>
 
+<!-- Work Tab Passcode Modal -->
+<div class="modal" id="work-modal" hidden>
+  <div class="modal-box">
+    <h3 style="color:var(--gold-light)">🏛️ الإدارة والمدرّسون والتسجيل</h3>
+    <p style="color:var(--muted);margin:0 0 12px">أدخل رمز الدخول الخاص بقسم الإدارة والمدرّسين.</p>
+    <div class="field-group"><input id="work-code" type="password" placeholder="أدخل الرمز" autocomplete="off"></div>
+    <div class="cam-actions">
+      <button type="button" class="btn btn-gold" id="work-go">دخول</button>
+      <button type="button" class="btn btn-outline" id="work-close">إلغاء</button>
+    </div>
+    <p class="msg" id="work-err"></p>
+  </div>
+</div>
+
+<!-- Admin General Portal Passcode Modal (1125) -->
+<div class="modal" id="admin-modal" hidden>
+  <div class="modal-box">
+    <h3 style="color:var(--gold-light)">🏛️ الإدارة العامة</h3>
+    <p style="color:var(--muted);margin:0 0 12px">أدخل رمز الإدارة العامة لفتح إضافة المدرّسين وتسجيل الطلبة.</p>
+    <div class="field-group"><input id="adm-modal-code" type="password" placeholder="أدخل رمز الإدارة" autocomplete="off"></div>
+    <div class="cam-actions">
+      <button type="button" class="btn btn-gold" id="adm-modal-go">دخول للإدارة العامة</button>
+      <button type="button" class="btn btn-outline" id="adm-modal-close">إلغاء</button>
+    </div>
+    <p class="msg" id="adm-modal-err"></p>
+  </div>
+</div>
+
 <!-- In-Site Camera Modal -->
 <div class="modal" id="cam-modal" hidden>
   <div class="modal-box">
@@ -517,6 +595,7 @@ const mem={},ST={
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const ADMIN_H='ed053874ca199cc53e11c9f4aeaeccd07da652d1c19e3cbdbad5fd9fadba2532';
 const TEACH_H='e0bc60c82713f64ef8a57c0c40d02ce24fd0141d5cc3086259c19b1e62a62bea';
+const WORK_H='bd19cb728eeaa17dd2086bee36d664d5865aa2d2fd97473e807dfd8358b9bf3a';
 
 const DEPS=["الأمن السيبراني","تكرير النفط والغاز","تجميع الحاسوب","الرياضة"];
 const ICO=["🛡️","🛢️","🖥️","⚽"];
@@ -577,7 +656,7 @@ cnt();
 })();
 
 /* ===== تسجيل أول مرة + الدخول بالرمز فقط ===== */
-let role='',adminAuthHash='',cur=null,curStuId=null,tOK=false,absPanelOK=false;
+let role='',adminAuthHash='',cur=null,curStuId=null,tOK=false,absPanelOK=false,workOK=false;
 
 async function identifyCode(c){
   if(!c)return null;
@@ -617,7 +696,7 @@ $('#pw').addEventListener('input',async()=>{
 });
 
 function gate(){
-  role='';adminAuthHash='';cur=null;curStuId=null;tOK=false;absPanelOK=false;
+  role='';adminAuthHash='';cur=null;curStuId=null;tOK=false;absPanelOK=false;workOK=false;
   document.body.className='';
   $('#gate').hidden=false;$('#app').hidden=true;
   $('#pw').value='';$('#gm').textContent='';
@@ -643,6 +722,7 @@ function enterApp(r,obj){
     topBanner.innerHTML='👤 أهلاً بك: <span>إدارة المدرسة</span>';
     topBanner.hidden=false;
     $('#role-badge').textContent='لوحة الإدارة (صلاحية الغيابات والمدرّسين)';
+    setAdminTab('main');
     renderAdminT();
     $('#res').innerHTML='';
   }else if(r==='teacher'){
@@ -696,6 +776,21 @@ $('#rb').addEventListener('click',async()=>{
 $('#gb').addEventListener('click',submitLogin);
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')submitLogin()});
 $('#r-pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#rb').click()});
+$('#open-admin-btn').addEventListener('click',()=>{
+  if(role==='admin'){$('#admin-top-bar').scrollIntoView({behavior:'smooth'});return}
+  $('#adm-modal-code').value='';$('#adm-modal-err').textContent='';$('#admin-modal').hidden=false;
+  setTimeout(()=>$('#adm-modal-code').focus(),80);
+});
+$('#adm-modal-close').addEventListener('click',()=>{$('#admin-modal').hidden=true});
+$('#adm-modal-go').addEventListener('click',async()=>{
+  const c=$('#adm-modal-code').value.trim();
+  if((await hash(c))===ADMIN_H){
+    adminAuthHash=ADMIN_H;$('#admin-modal').hidden=true;enterApp('admin');
+  }else{
+    $('#adm-modal-err').textContent='رمز الإدارة غير صحيح.';
+  }
+});
+$('#adm-modal-code').addEventListener('keydown',e=>{if(e.key==='Enter')$('#adm-modal-go').click()});
 $('#out').addEventListener('click',gate);
 gate();
 
@@ -720,7 +815,7 @@ function mark(){
 }
 $('#dept-cards').addEventListener('click',e=>{
   const b=e.target.closest('[data-pick-dept]');if(!b)return;
-  dep=b.dataset.pickDept;stg="";mark();$('#portal').scrollIntoView({behavior:'smooth'});
+  dep=b.dataset.pickDept;stg="";mark();if(role==='admin')setAdminTab('main');$('#portal').scrollIntoView({behavior:'smooth'});
 });
 $('#portal-card-wrap').addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(!b)return;
@@ -811,6 +906,31 @@ function registerStudentByAdmin(){
   show(id,true);
 }
 
+function setAdminTab(tab){
+  document.body.dataset.admtab=tab;
+  document.querySelectorAll('[data-admtab]').forEach(b=>b.classList.toggle('on',b.dataset.admtab===tab));
+  if(tab==='work'){setTimeout(()=>$('#q').focus(),80)}
+}
+$('#admin-top-bar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-admtab]');
+  if(!b)return;
+  if(b.dataset.admtab==='work'&&!workOK){
+    $('#work-code').value='';$('#work-err').textContent='';$('#work-modal').hidden=false;
+    setTimeout(()=>$('#work-code').focus(),80);
+    return;
+  }
+  setAdminTab(b.dataset.admtab);
+});
+$('#work-close').addEventListener('click',()=>{$('#work-modal').hidden=true});
+$('#work-go').addEventListener('click',async()=>{
+  const c=$('#work-code').value.trim();
+  if((await hash(c))===WORK_H){
+    workOK=true;$('#work-modal').hidden=true;setAdminTab('work');
+  }else{
+    $('#work-err').textContent='الرمز غير صحيح.';
+  }
+});
+$('#work-code').addEventListener('keydown',e=>{if(e.key==='Enter')$('#work-go').click()});
 $('#go').addEventListener('click',lookup);
 $('#reg').addEventListener('click',registerStudentByAdmin);
 $('#num').addEventListener('keydown',e=>{if(e.key==='Enter')lookup()});
@@ -870,17 +990,24 @@ function renderAdminT(){
     </div>
     <div class="action-row"><button class="btn btn-emerald" id="treg" type="button">حفظ وتسجيل المدرّس</button></div>
     <div id="tmsg"></div>
-    <h4>المدرّسون المسجلون (${T.length})</h4>
+    <h4>المدرّسون المسجلون (${T.length}) — إدارة وحذف المنقولين</h4>
     <div class="scroll">
       <table>
-        <thead><tr><th>الاسم</th><th>المراحل</th><th>الأقسام</th><th>المادة</th><th>إجراء</th></tr></thead>
+        <thead><tr><th>الاسم</th><th>المراحل</th><th>الأقسام</th><th>المادة</th><th>نقل / حذف</th></tr></thead>
         <tbody>${T.map((t,i)=>{
           const stTxt=(t.sts&&t.sts.length?t.sts:[t.st]).filter(Boolean).join('، ');
           const dpTxt=(t.ds&&t.ds.length?t.ds:[t.d]).filter(Boolean).join('، ');
-          return `<tr><td>${esc(t.n)}</td><td>${esc(stTxt)}</td><td>${esc(dpTxt)}</td><td>${esc(t.sub)}</td><td><button type="button" class="mini red" data-tdel="${i}">حذف</button></td></tr>`;
+          return `<tr><td>${esc(t.n)}</td><td>${esc(stTxt)}</td><td>${esc(dpTxt)}</td><td>${esc(t.sub)}</td><td><button type="button" class="mini red" data-tdel="${i}">حذف (نقل)</button></td></tr>`;
         }).join('')||'<tr><td colspan="5">لا يوجد مدرّسون مسجلون بعد.</td></tr>'}</tbody>
       </table>
-    </div>`;
+    </div>
+    <h4>📷 إضافة الدرجات عن طريق الكاميرا (للمعلمين)</h4>
+    <p class="hint">اختر المادة ثم اضغط على زر الكاميرا لتصوير ورقة الأسماء والدرجات ودمجها ككشف درجات رسمي مع الموقع.</p>
+    <div class="trow">
+      <select id="tbox-sub">${opts(SUBJECTS)}</select>
+      <button type="button" class="btn btn-emerald" id="tbox-open-cam">📷 فتح الكاميرا وإضافة الدرجات</button>
+    </div>
+    <div id="tbox-ocr"></div>`;
 }
 
 
@@ -913,10 +1040,18 @@ $('#tcard').addEventListener('click',async e=>{
     syncTeacherSubjectBox();
     return;
   }
+  if(e.target.closest('#papply')){applyOcr();return}
   const d=e.target.closest('[data-tdel]');
   if(d){
     if(!d.dataset.sure){d.dataset.sure='1';d.textContent='تأكيد الحذف؟';return}
     T.splice(+d.dataset.tdel,1);save();renderAdminT();return;
+  }
+  if(e.target.closest('#tbox-open-cam')){
+    const sub=$('#tbox-sub')?$('#tbox-sub').value:SUBJECTS[0];
+    window._ocrSubOverride=sub;
+    window._ocrTargetSel='#tbox-ocr';
+    openCam();
+    return;
   }
   if(!e.target.closest('#treg'))return;
   const n=norm($('#tn').value),c=$('#tc').value.trim(),sb=$('#tsb')?$('#tsb').value:'';
@@ -1015,7 +1150,7 @@ $('#cam-snap').addEventListener('click',()=>{
 });
 
 $('#tpanel').addEventListener('click',e=>{
-  if(e.target.closest('#open-cam')){openCam();return}
+  if(e.target.closest('#open-cam')){window._ocrSubOverride='';window._ocrTargetSel='#ocr';openCam();return}
   if(e.target.closest('#papply'))applyOcr();
 });
 $('#tpanel').addEventListener('change',e=>{
@@ -1055,14 +1190,17 @@ const loadTess=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{
 });
 
 async function runOcr(file){
-  const o=$('#ocr');
+  const targetSel=window._ocrTargetSel||'#ocr';
+  const activeSub=window._ocrSubOverride||(cur?cur.sub:SUBJECTS[0]);
+  const activeList=window._ocrSubOverride?Object.keys(S).sort((a,b)=>S[a].n.localeCompare(S[b].n,'ar')):tList();
+  const o=$(targetSel);
   o.innerHTML='<p class="hint">جارٍ تجهيز قارئ الصور...</p>';
   try{
     await loadTess();
     const {data}=await Tesseract.recognize(file,'ara+eng',{
       logger:m=>{if(m.status==='recognizing text')o.innerHTML='<p class="hint">جارٍ قراءة وتصفية الأسماء... '+Math.round(m.progress*100)+'%</p>'}
     });
-    const C=tList(),rawItems=[];
+    const C=activeList,rawItems=[];
     data.text.split('\n').map(l=>l.replace(/[٠-٩]/g,c=>AD.indexOf(c)).trim()).filter(Boolean).forEach(l=>{
       const nums=(l.match(/\d{1,3}/g)||[]).map(Number).filter(n=>n<=100);
       const name=norm(l.replace(/[\d.,:;|_\-–—()\[\]{}]/g,' '));
@@ -1096,28 +1234,38 @@ async function runOcr(file){
     let autoLoaded=0;
     filtered.forEach(it=>{
       if(it.id){
-        setGrade(it.id,cur.sub,it.g);
+        setGrade(it.id,activeSub,it.g);
         it.auto=true;
         autoLoaded++;
       }
     });
-    if(autoLoaded>0){save();renderTList();}
+    if(autoLoaded>0){save();if(cur)renderTList();}
 
+    const today=new Date().toISOString().slice(0,10);
     o.innerHTML=`
-      <p class="ok-note">تمت تصفية الورقة (إزالة ${dropped} من الأسماء المكررة/المتشابهة) وتسجيل ${autoLoaded} درجة مطابقة تلقائياً في قائمة عرض الطالب.</p>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>المقروء من الصورة</th><th>الطالب المطابق</th><th>المادة</th><th>الدرجة / 100</th><th>الحالة</th></tr></thead>
-          <tbody>${filtered.map(it=>`<tr>
-            <td>${esc(it.raw)}</td>
-            <td><select class="pv-s"><option value="">— تجاهل —</option>${C.map(k=>`<option value="${k}" ${k===it.id?'selected':''}>${esc(S[k].n)}</option>`).join('')}</select></td>
-            <td>${esc(cur.sub)}</td>
-            <td><input class="gr pv-g" type="number" min="0" max="100" value="${it.g}"></td>
-            <td>${it.auto?`<span class="badge-ok">✓ محمّل (${Math.round(it.sim*100)}%)</span>`:`<span class="badge-warn">مراجعة (${Math.round(it.sim*100)}%)</span>`}</td>
-          </tr>`).join('')}</tbody>
-        </table>
-      </div>
-      <div class="action-row"><button class="btn btn-emerald" id="papply" type="button">حفظ وتحديث القائمة النهائية</button></div>`;
+      <div class="grade-sheet-paper">
+        <div class="grade-sheet-head">
+          <div>
+            <h4>📄 كشف الدرجات الرسمي — ${esc(activeSub)}</h4>
+            <small>إعدادية السبطين المهنية • التاريخ: ${today} • تمت تصفية ${dropped} تكرار</small>
+          </div>
+          <span class="badge-ok">✓ تم تسجيل ${autoLoaded} طالب تلقائياً</span>
+        </div>
+        <div class="scroll" style="border-color:rgba(200,157,52,.4)">
+          <table>
+            <thead><tr><th>ت</th><th>اسم الطالب</th><th>القسم والمرحلة</th><th>المادة</th><th>الدرجة / 100</th><th>الحالة</th></tr></thead>
+            <tbody>${filtered.map((it,idx)=>`<tr>
+              <td>${idx+1}</td>
+              <td><select class="pv-s"><option value="">— تجاهل (${esc(it.raw)}) —</option>${C.map(k=>`<option value="${k}" ${k===it.id?'selected':''}>${esc(S[k].n)}</option>`).join('')}</select></td>
+              <td>${it.id?esc(S[it.id].d)+' — '+esc(S[it.id].st):'—'}</td>
+              <td>${esc(activeSub)}</td>
+              <td><input class="gr pv-g" type="number" min="0" max="100" value="${it.g}"></td>
+              <td>${it.auto?`<span class="badge-ok">✓ معتمد (${Math.round(it.sim*100)}%)</span>`:`<span class="badge-warn">غير مطابق (${Math.round(it.sim*100)}%)</span>`}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <div class="action-row"><button class="btn btn-gold" id="papply" type="button">اعتماد وتحديث الكشف النهائي</button></div>
+      </div>`;
   }catch(err){
     o.innerHTML='<p class="err">تعذّر تشغيل قارئ الصور (يحتاج اتصال إنترنت). يمكنك إدخال الدرجات يدوياً في الجدول أدناه.</p>';
   }
@@ -1125,13 +1273,15 @@ async function runOcr(file){
 
 function applyOcr(){
   let n=0;
+  const activeSub=window._ocrSubOverride||(cur?cur.sub:SUBJECTS[0]);
+  const targetSel=window._ocrTargetSel||'#ocr';
   const S1=[...document.querySelectorAll('.pv-s')],G1=[...document.querySelectorAll('.pv-g')];
   S1.forEach((sel,i)=>{
     const v=G1[i].value;
-    if(sel.value&&v!==''&&+v>=0&&+v<=100){setGrade(sel.value,cur.sub,+v);n++}
+    if(sel.value&&v!==''&&+v>=0&&+v<=100){setGrade(sel.value,activeSub,+v);n++}
   });
-  save();renderTList();
-  $('#ocr').innerHTML=`<p class="ok-note">تم اعتماد وتحميل ${n} درجة في مادة ${esc(cur.sub)} إلى قائمة الطلبة بنجاح.</p>`;
+  save();if(cur)renderTList();
+  $(targetSel).innerHTML=`<p class="ok-note">تم اعتماد وتحميل ${n} درجة في مادة ${esc(activeSub)} إلى كشف الطلبة بنجاح.</p>`;
 }
 </script>
 </body>
